@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Expense Tracker</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --muted: #94a3b8;
+      --text: #e5e7eb;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --border: rgba(255,255,255,0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+
+    @media (max-width: 768px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      padding: 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0b1220;
+      color: var(--text);
+      outline: none;
+    }
+
+    button {
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      transform: scale(1.02);
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .row > * {
+      flex: 1;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .stat {
+      flex: 1;
+      min-width: 120px;
+      padding: 10px;
+      border-radius: 10px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+    }
+
+    .income { color: var(--green); }
+    .expense { color: var(--red); }
+
+    .filters {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .filters button {
+      flex: 1;
+    }
+
+    .active {
+      background: var(--blue);
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 10px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      animation: fadeIn 0.3s ease;
+    }
+
+    .left {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .amount {
+      font-weight: bold;
+    }
+
+    .incomeText { color: var(--green); }
+    .expenseText { color: var(--red); }
+
+    .delete {
+      background: var(--red);
+      border: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      color: white;
+    }
+
+    canvas {
+      width: 100%;
+      margin-top: 10px;
+      background: #0b1220;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+
+<body>
+<div class="container">
+  <h1>Expense Tracker</h1>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Добавить транзакцию</h3>
+
+      <select id="type">
+        <option value="income">Доход</option>
+        <option value="expense">Расход</option>
+      </select>
+
+      <input id="amount" type="number" placeholder="Сумма" />
+      <input id="category" type="text" placeholder="Категория" />
+      <input id="desc" type="text" placeholder="Описание" />
+
+      <button onclick="addTransaction()">Добавить</button>
+    </div>
+
+    <div class="card">
+      <h3>Баланс</h3>
+      <div class="stats">
+        <div class="stat">
+          Баланс
+          <div id="balance">0</div>
+        </div>
+        <div class="stat income">
+          Доходы
+          <div id="income">0</div>
+        </div>
+        <div class="stat expense">
+          Расходы
+          <div id="expense">0</div>
+        </div>
+      </div>
+
+      <canvas id="chart" height="200"></canvas>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:15px;">
+    <h3>Транзакции</h3>
+
+    <div class="filters">
+      <button onclick="setFilter('all')" class="active">Все</button>
+      <button onclick="setFilter('income')">Доходы</button>
+      <button onclick="setFilter('expense')">Расходы</button>
+    </div>
+
+    <ul id="list"></ul>
+  </div>
+</div>
+
+<script>
+let transactions = JSON.parse(localStorage.getItem("expenseTracker")) || [];
+let filter = "all";
+
+function save() {
+  localStorage.setItem("expenseTracker", JSON.stringify(transactions));
+}
+
+function addTransaction() {
+  const type = document.getElementById("type").value;
+  const amount = parseFloat(document.getElementById("amount").value);
+  const category = document.getElementById("category").value;
+  const desc = document.getElementById("desc").value;
+
+  if (!amount || !category) return;
+
+  transactions.push({
+    id: Date.now(),
+    type,
+    amount,
+    category,
+    desc
+  });
+
+  save();
+  render();
+}
+
+function deleteTransaction(id) {
+  transactions = transactions.filter(t => t.id !== id);
+  save();
+  render();
+}
+
+function setFilter(f) {
+  filter = f;
+  document.querySelectorAll(".filters button").forEach(b => b.classList.remove("active"));
+  event.target.classList.add("active");
+  render();
+}
+
+function getFiltered() {
+  if (filter === "all") return transactions;
+  return transactions.filter(t => t.type === filter);
+}
+
+function render() {
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+
+  let income = 0, expense = 0;
+
+  getFiltered().forEach(t => {
+    if (t.type === "income") income += t.amount;
+    else expense += t.amount;
+
+    const li = document.createElement("li");
+
+    li.innerHTML = `
+      <div class="left">
+        <div>${t.category} - ${t.desc}</div>
+        <small class="${t.type === "income" ? "incomeText" : "expenseText"}">
+          ${t.type}
+        </small>
+      </div>
+      <div>
+        <div class="amount ${t.type === "income" ? "incomeText" : "expenseText"}">
+          ${t.type === "income" ? "+" : "-"}${t.amount}
+        </div>
+        <button class="delete" onclick="deleteTransaction(${t.id})">X</button>
+      </div>
+    `;
+
+    list.appendChild(li);
+  });
+
+  document.getElementById("income").textContent = income;
+  document.getElementById("expense").textContent = expense;
+  document.getElementById("balance").textContent = income - expense;
+
+  drawChart();
+}
+
+function drawChart() {
+  const canvas = document.getElementById("chart");
+  const ctx = canvas.getContext("2d");
+
+  const expenses = transactions.filter(t => t.type === "expense");
+
+  const map = {};
+  expenses.forEach(e => {
+    map[e.category] = (map[e.category] || 0) + e.amount;
+  });
+
+  const data = Object.entries(map);
+  const total = expenses.reduce((a,b) => a + b.amount, 0);
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  let start = 0;
+  const colors = ["#ef4444","#f97316","#eab308","#8b5cf6","#3b82f6"];
+
+  data.forEach((d,i) => {
+    const slice = (d[1] / total) * Math.PI * 2;
+
+    ctx.beginPath();
+    ctx.moveTo(100,100);
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.arc(100,100,80,start,start+slice);
+    ctx.fill();
+
+    start += slice;
+  });
+}
+
+render();
+</script>
+</body>
+</html>
