@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Expense Tracker Pro</title>
+
+<style>
+:root{
+  --bg:#f4f7fb;
+  --card:#ffffff;
+  --text:#111827;
+  --muted:#6b7280;
+  --border:#e5e7eb;
+  --blue:#2563eb;
+  --green:#16a34a;
+  --red:#dc2626;
+  --orange:#f59e0b;
+  --purple:#7c3aed;
+  --shadow:0 18px 45px rgba(15,23,42,.08);
+}
+
+[data-theme="dark"]{
+  --bg:#0f172a;
+  --card:#111827;
+  --text:#f9fafb;
+  --muted:#9ca3af;
+  --border:#374151;
+  --shadow:0 18px 45px rgba(0,0,0,.35);
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  background:radial-gradient(circle at top left,#dbeafe,transparent 30%),var(--bg);
+  color:var(--text);
+  padding:22px;
+}
+
+.app{
+  max-width:1350px;
+  margin:auto;
+}
+
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:16px;
+  margin-bottom:24px;
+}
+
+h1,h2,h3,p{margin:0}
+
+p,small{color:var(--muted)}
+
+button,input,select,textarea{
+  font:inherit;
+}
+
+button{
+  border:0;
+  border-radius:14px;
+  padding:11px 15px;
+  font-weight:800;
+  cursor:pointer;
+  transition:.2s;
+}
+
+button:hover{
+  transform:translateY(-1px);
+}
+
+input,select,textarea{
+  width:100%;
+  padding:12px 14px;
+  border:1px solid var(--border);
+  border-radius:14px;
+  background:var(--card);
+  color:var(--text);
+  outline:none;
+}
+
+input:focus,select:focus,textarea:focus{
+  border-color:var(--blue);
+}
+
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:24px;
+  padding:20px;
+  box-shadow:var(--shadow);
+}
+
+.btn{background:var(--blue);color:white}
+.btn-light{background:#eef2ff;color:var(--blue)}
+.btn-red{background:#fee2e2;color:var(--red)}
+.btn-green{background:#dcfce7;color:var(--green)}
+.btn-orange{background:#ffedd5;color:#c2410c}
+.btn-purple{background:#ede9fe;color:var(--purple)}
+
+.dashboard{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:16px;
+  margin-bottom:20px;
+}
+
+.metric span{
+  color:var(--muted);
+  font-size:13px;
+  font-weight:700;
+}
+
+.metric strong{
+  display:block;
+  margin-top:8px;
+  font-size:24px;
+}
+
+.main-grid{
+  display:grid;
+  grid-template-columns:380px 1fr;
+  gap:20px;
+}
+
+.form-grid{
+  display:grid;
+  gap:12px;
+}
+
+.row{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+
+.tabs,.tools{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin:16px 0;
+}
+
+.tab.active,.filter.active{
+  background:var(--blue);
+  color:white;
+}
+
+.panel{display:none}
+.panel.active{display:block}
+
+.transaction{
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:12px;
+  align-items:center;
+  padding:15px;
+  margin-bottom:12px;
+  border-radius:18px;
+  border-left:6px solid;
+  background:rgba(148,163,184,.08);
+  animation:pop .25s ease;
+}
+
+.transaction.income{border-color:var(--green)}
+.transaction.expense{border-color:var(--red)}
+
+.amount{
+  font-size:18px;
+  font-weight:900;
+  text-align:right;
+}
+
+.green{color:var(--green)}
+.red{color:var(--red)}
+.orange{color:var(--orange)}
+.purple{color:var(--purple)}
+
+.actions{
+  display:flex;
+  gap:7px;
+  justify-content:flex-end;
+  margin-top:8px;
+}
+
+.actions button{
+  padding:7px 10px;
+  font-size:12px;
+}
+
+canvas{
+  width:100%;
+  height:260px;
+}
+
+.goal,.subscription,.budget{
+  padding:15px;
+  border-radius:18px;
+  border:1px solid var(--border);
+  margin-bottom:12px;
+  background:rgba(148,163,184,.07);
+}
+
+.progress{
+  height:10px;
+  border-radius:99px;
+  background:var(--border);
+  overflow:hidden;
+  margin-top:10px;
+}
+
+.progress span{
+  display:block;
+  height:100%;
+  border-radius:99px;
+  background:var(--blue);
+}
+
+.ai-box{
+  padding:18px;
+  border-radius:20px;
+  background:linear-gradient(135deg,rgba(37,99,235,.12),rgba(124,58,237,.12));
+  border:1px solid var(--border);
+  line-height:1.6;
+}
+
+.empty{
+  padding:35px;
+  text-align:center;
+  color:var(--muted);
+}
+
+.toast{
+  position:fixed;
+  right:20px;
+  bottom:20px;
+  background:var(--text);
+  color:var(--card);
+  padding:14px 18px;
+  border-radius:16px;
+  opacity:0;
+  transform:translateY(15px);
+  transition:.25s;
+  z-index:20;
+}
+
+.toast.show{
+  opacity:1;
+  transform:translateY(0);
+}
+
+.command{
+  position:fixed;
+  inset:0;
+  display:none;
+  align-items:flex-start;
+  justify-content:center;
+  padding-top:90px;
+  background:rgba(0,0,0,.35);
+  z-index:30;
+}
+
+.command.active{display:flex}
+
+.command-box{
+  width:min(620px,92vw);
+  background:var(--card);
+  border-radius:24px;
+  box-shadow:var(--shadow);
+  padding:16px;
+}
+
+.command-list button{
+  width:100%;
+  margin-top:8px;
+  text-align:left;
+  background:rgba(148,163,184,.12);
+  color:var(--text);
+}
+
+.badge{
+  display:inline-block;
+  padding:4px 8px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:800;
+  background:rgba(37,99,235,.12);
+  color:var(--blue);
+}
+
+@keyframes pop{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+@media(max-width:1000px){
+  .dashboard{grid-template-columns:1fr 1fr}
+  .main-grid{grid-template-columns:1fr}
+}
+
+@media(max-width:560px){
+  body{padding:14px}
+  header{display:block}
+  header button{margin-top:12px}
+  .dashboard,.row{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+  <div>
+    <h1>Expense Tracker Pro</h1>
+    <p>Portfolio Edition · Финансовый mini-product без фреймворков</p>
+  </div>
+  <div class="tools">
+    <button class="btn-light" id="themeBtn">🌙 Тема</button>
+    <button class="btn-purple" id="commandBtn">⌘ Ctrl + K</button>
+  </div>
+</header>
+
+<section class="dashboard">
+  <div class="card metric"><span>Баланс</span><strong id="balance">0 ₽</strong></div>
+  <div class="card metric"><span>Доходы</span><strong id="income" class="green">0 ₽</strong></div>
+  <div class="card metric"><span>Расходы</span><strong id="expense" class="red">0 ₽</strong></div>
+  <div class="card metric"><span>Сбережения</span><strong id="savingRate">0%</strong></div>
+  <div class="card metric"><span>Средний расход</span><strong id="avgExpense">0 ₽</strong></div>
+</section>
+
+<main class="main-grid">
+
+<section class="card">
+  <h2 id="formTitle">Новая транзакция</h2>
+  <br>
+
+  <form id="transactionForm" class="form-grid">
+    <div class="row">
+      <div>
+        <label>Тип</label>
+        <select id="type">
+          <option value="income">Доход</option>
+          <option value="expense">Расход</option>
+        </select>
+      </div>
+      <div>
+        <label>Сумма</label>
+        <input id="amount" type="number" min="0.01" step="0.01" required>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Категория</label>
+        <input id="category" list="categoryList" required>
+        <datalist id="categoryList">
+          <option>Зарплата</option>
+          <option>Фриланс</option>
+          <option>Еда</option>
+          <option>Транспорт</option>
+          <option>Жильё</option>
+          <option>Развлечения</option>
+          <option>Здоровье</option>
+          <option>Подписки</option>
+          <option>Образование</option>
+        </datalist>
+      </div>
+      <div>
+        <label>Дата</label>
+        <input id="date" type="date" required>
+      </div>
+    </div>
+
+    <div>
+      <label>Описание</label>
+      <textarea id="description" rows="3" required placeholder="Например: кофе, аренда, зарплата..."></textarea>
+    </div>
+
+    <button class="btn" type="submit" id="submitBtn">Добавить</button>
+    <button class="btn-light" type="button" id="cancelEdit" style="display:none">Отменить</button>
+  </form>
+
+  <br><br>
+  <h2>Быстрые действия</h2>
+  <div class="tools">
+    <button class="btn-green" onclick="quickTransaction('income',50000,'Зарплата','Зарплата')">+ Зарплата</button>
+    <button class="btn-red" onclick="quickTransaction('expense',500,'Еда','Кафе')">- Кафе</button>
+    <button class="btn-orange" onclick="quickTransaction('expense',1200,'Подписки','Сервис')">- Подписка</button>
+  </div>
+
+  <br>
+  <h2>Финансовая цель</h2>
+  <br>
+  <div class="row">
+    <input id="goalName" placeholder="Например: MacBook">
+    <input id="goalTarget" type="number" placeholder="Цель ₽">
+  </div>
+  <br>
+  <button class="btn-light" id="addGoal">Добавить цель</button>
+  <div id="goals"></div>
+
+</section>
+
+<section class="card">
+  <div class="tabs">
+    <button class="tab active" data-tab="transactions">Транзакции</button>
+    <button class="tab" data-tab="analytics">Аналитика</button>
+    <button class="tab" data-tab="subscriptions">Подписки</button>
+    <button class="tab" data-tab="ai">AI-анализ</button>
+    <button class="tab" data-tab="import">Импорт / Экспорт</button>
+  </div>
+
+  <section class="panel active" id="transactions">
+    <div class="tools">
+      <button class="filter active" data-filter="all">Все</button>
+      <button class="filter" data-filter="income">Доходы</button>
+      <button class="filter" data-filter="expense">Расходы</button>
+      <input id="search" placeholder="Поиск..." style="max-width:220px">
+      <select id="sort" style="max-width:190px">
+        <option value="new">Сначала новые</option>
+        <option value="old">Сначала старые</option>
+        <option value="high">Сумма ↓</option>
+        <option value="low">Сумма ↑</option>
+      </select>
+    </div>
+    <div id="transactionList"></div>
+  </section>
+
+  <section class="panel" id="analytics">
+    <h2>Расходы по категориям</h2>
+    <canvas id="barChart" width="800" height="280"></canvas>
+    <br><br>
+    <h2>Доходы vs Расходы</h2>
+    <canvas id="lineChart" width="800" height="280"></canvas>
+  </section>
+
+  <section class="panel" id="subscriptions">
+    <h2>Подписки и регулярные платежи</h2>
+    <br>
+    <div class="row">
+      <input id="subName" placeholder="Netflix, Spotify...">
+      <input id="subAmount" type="number" placeholder="₽ / месяц">
+    </div>
+    <br>
+    <button class="btn-light" id="addSub">Добавить подписку</button>
+    <br><br>
+    <h3>Итого подписки: <span id="subsTotal" class="red">0 ₽ / месяц</span></h3>
+    <br>
+    <div id="subs"></div>
+  </section>
+
+  <section class="panel" id="ai">
+    <h2>AI-like финансовый анализ</h2>
+    <br>
+    <button class="btn-purple" id="analyzeBtn">Проанализировать мои финансы</button>
+    <br><br>
+    <div id="aiResult" class="ai-box">
+      Нажмите кнопку, чтобы получить рекомендации на основе ваших транзакций.
+    </div>
+  </section>
+
+  <section class="panel" id="import">
+    <h2>Импорт / Экспорт</h2>
+    <p>CSV формат: type,amount,category,description,date</p>
+    <br>
+    <div class="tools">
+      <button class="btn-green" id="exportJson">Экспорт JSON</button>
+      <button class="btn-light" id="exportCsv">Экспорт CSV</button>
+      <button class="btn-orange" id="importCsvBtn">Импорт CSV</button>
+      <button class="btn-red" id="clearAll">Очистить всё</button>
+      <input type="file" id="csvFile" accept=".csv" hidden>
+    </div>
+  </section>
+</section>
+
+</main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="command" id="command">
+  <div class="command-box">
+    <input id="commandSearch" placeholder="Введите команду...">
+    <div class="command-list" id="commandList"></div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+let transactions = JSON.parse(localStorage.getItem("portfolio_transactions")) || [];
+let goals = JSON.parse(localStorage.getItem("portfolio_goals")) || [];
+let subscriptions = JSON.parse(localStorage.getItem("portfolio_subscriptions")) || [];
+let currentFilter = "all";
+let editId = null;
+
+$("#date").valueAsDate = new Date();
+
+function save(){
+  localStorage.setItem("portfolio_transactions", JSON.stringify(transactions));
+  localStorage.setItem("portfolio_goals", JSON.stringify(goals));
+  localStorage.setItem("portfolio_subscriptions", JSON.stringify(subscriptions));
+}
+
+function money(n){
+  return new Intl.NumberFormat("ru-RU",{
+    style:"currency",
+    currency:"RUB",
+    maximumFractionDigits:0
+  }).format(n || 0);
+}
+
+function clean(str){
+  return String(str).replace(/[&<>"']/g, m => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+  }[m]));
+}
+
+function toast(text){
+  const el = $("#toast");
+  el.textContent = text;
+  el.classList.add("show");
+  setTimeout(()=>el.classList.remove("show"),1800);
+}
+
+$("#transactionForm").addEventListener("submit", e=>{
+  e.preventDefault();
+
+  const item = {
+    id: editId || Date.now(),
+    type: $("#type").value,
+    amount: Number($("#amount").value),
+    category: $("#category").value.trim(),
+    description: $("#description").value.trim(),
+    date: $("#date").value
+  };
+
+  if(editId){
+    transactions = transactions.map(t => t.id === editId ? item : t);
+    toast("Транзакция обновлена");
+  } else {
+    transactions.unshift(item);
+    toast("Транзакция добавлена");
+  }
+
+  editId = null;
+  $("#transactionForm").reset();
+  $("#date").valueAsDate = new Date();
+  $("#formTitle").textContent = "Новая транзакция";
+  $("#submitBtn").textContent = "Добавить";
+  $("#cancelEdit").style.display = "none";
+
+  save();
+  render();
+});
+
+$("#cancelEdit").onclick = () => {
+  editId = null;
+  $("#transactionForm").reset();
+  $("#date").valueAsDate = new Date();
+  $("#formTitle").textContent = "Новая транзакция";
+  $("#submitBtn").textContent = "Добавить";
+  $("#cancelEdit").style.display = "none";
+};
+
+function quickTransaction(type,amount,category,description){
+  transactions.unshift({
+    id:Date.now(),
+    type,
+    amount,
+    category,
+    description,
+    date:new Date().toISOString().slice(0,10)
+  });
+  save();
+  render();
+  toast("Быстрая транзакция добавлена");
+}
+
+function deleteTransaction(id){
+  transactions = transactions.filter(t => t.id !== id);
+  save();
+  render();
+  toast("Удалено");
+}
+
+function editTransaction(id){
+  const t = transactions.find(x => x.id === id);
+  if(!t) return;
+
+  editId = id;
+  $("#type").value = t.type;
+  $("#amount").value = t.amount;
+  $("#category").value = t.category;
+  $("#description").value = t.description;
+  $("#date").value = t.date;
+
+  $("#formTitle").textContent = "Редактирование";
+  $("#submitBtn").textContent = "Сохранить";
+  $("#cancelEdit").style.display = "block";
+
+  scrollTo({top:0,behavior:"smooth"});
+}
+
+function renderSummary(){
+  const income = transactions.filter(t=>t.type==="income").reduce((s,t)=>s+t.amount,0);
+  const expense = transactions.filter(t=>t.type==="expense").reduce((s,t)=>s+t.amount,0);
+  const balance = income - expense;
+  const savingRate = income ? Math.round((balance / income) * 100) : 0;
+
+  const expenseDays = new Set(transactions.filter(t=>t.type==="expense").map(t=>t.date)).size || 1;
+  const avgExpense = expense / expenseDays;
+
+  $("#balance").textContent = money(balance);
+  $("#balance").className = balance >= 0 ? "green" : "red";
+  $("#income").textContent = money(income);
+  $("#expense").textContent = money(expense);
+  $("#savingRate").textContent = savingRate + "%";
+  $("#savingRate").className = savingRate >= 20 ? "green" : savingRate >= 0 ? "orange" : "red";
+  $("#avgExpense").textContent = money(avgExpense);
+}
+
+function getFilteredTransactions(){
+  let data = [...transactions];
+  const q = $("#search").value.toLowerCase();
+
+  if(currentFilter !== "all") data = data.filter(t=>t.type===currentFilter);
+
+  if(q){
+    data = data.filter(t =>
+      t.category.toLowerCase().includes(q) ||
+      t.description.toLowerCase().includes(q) ||
+      t.date.includes(q)
+    );
+  }
+
+  const sort = $("#sort").value;
+  data.sort((a,b)=>{
+    if(sort==="new") return new Date(b.date) - new Date(a.date);
+    if(sort==="old") return new Date(a.date) - new Date(b.date);
+    if(sort==="high") return b.amount - a.amount;
+    if(sort==="low") return a.amount - b.amount;
+  });
+
+  return data;
+}
+
+function renderTransactions(){
+  const data = getFilteredTransactions();
+
+  if(!data.length){
+    $("#transactionList").innerHTML = `<div class="empty">Транзакций пока нет</div>`;
+    return;
+  }
+
+  $("#transactionList").innerHTML = data.map(t => `
+    <div class="transaction ${t.type}">
+      <div>
+        <h3>${clean(t.category)} <span class="badge">${t.type==="income"?"Доход":"Расход"}</span></h3>
+        <small>${clean(t.description)} · ${new Date(t.date).toLocaleDateString("ru-RU")}</small>
+      </div>
+      <div>
+        <div class="amount ${t.type==="income"?"green":"red"}">
+          ${t.type==="income"?"+":"-"}${money(t.amount)}
+        </div>
+        <div class="actions">
+          <button class="btn-light" onclick="editTransaction(${t.id})">Изм.</button>
+          <button class="btn-red" onclick="deleteTransaction(${t.id})">Удал.</button>
+        </div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderBarChart(){
+  const canvas = $("#barChart");
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  const map = {};
+  transactions.filter(t=>t.type==="expense").forEach(t=>{
+    map[t.category] = (map[t.category] || 0) + t.amount;
+  });
+
+  const entries = Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,7);
+
+  if(!entries.length){
+    ctx.fillStyle = "#6b7280";
+    ctx.font = "18px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Нет данных для графика", canvas.width/2, canvas.height/2);
+    return;
+  }
+
+  const max = Math.max(...entries.map(e=>e[1]));
+
+  entries.forEach(([cat,val],i)=>{
+    const y = 25 + i * 35;
+    const width = (val / max) * 430;
+
+    ctx.fillStyle = "#dc2626";
+    ctx.fillRect(190,y,width,22);
+
+    ctx.fillStyle = getComputedStyle(document.body).getPropertyValue("--text");
+    ctx.font = "14px sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(cat,175,y+16);
+
+    ctx.textAlign = "left";
+    ctx.fillText(money(val),200+width,y+16);
+  });
+}
+
+function renderLineChart(){
+  const canvas = $("#lineChart");
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  const months = {};
+
+  transactions.forEach(t=>{
+    const key = t.date.slice(0,7);
+    if(!months[key]) months[key] = {income:0,expense:0};
+    months[key][t.type] += t.amount;
+  });
+
+  const entries = Object.entries(months).sort((a,b)=>a[0].localeCompare(b[0])).slice(-6);
+
+  if(!entries.length){
+    ctx.fillStyle = "#6b7280";
+    ctx.font = "18px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Нет данных по месяцам", canvas.width/2, canvas.height/2);
+    return;
+  }
+
+  const max = Math.max(...entries.flatMap(e=>[e[1].income,e[1].expense]),1);
+  const padding = 60;
+  const step = (canvas.width - padding*2) / Math.max(entries.length-1,1);
+
+  function points(type){
+    return entries.map((e,i)=>({
+      x:padding+i*step,
+      y:canvas.height-padding-(e[1][type]/max)*(canvas.height-padding*2)
+    }));
+  }
+
+  function draw(type,color){
+    const pts = points(type);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+    ctx.stroke();
+
+    pts.forEach(p=>{
+      ctx.fillStyle=color;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,5,0,Math.PI*2);
+      ctx.fill();
+    });
+  }
+
+  draw("income","#16a34a");
+  draw("expense","#dc2626");
+
+  ctx.fillStyle = getComputedStyle(document.body).getPropertyValue("--text");
+  ctx.font = "13px sans-serif";
+  ctx.textAlign = "center";
+  entries.forEach((e,i)=>{
+    ctx.fillText(e[0], padding+i*step, canvas.height-20);
+  });
+
+  ctx.textAlign = "left";
+  ctx.fillStyle="#16a34a";
+  ctx.fillText("Доходы",20,20);
+  ctx.fillStyle="#dc2626";
+  ctx.fillText("Расходы",100,20);
+}
+
+$("#addGoal").onclick = () => {
+  const name = $("#goalName").value.trim();
+  const target = Number($("#goalTarget").value);
+
+  if(!name || !target) return toast("Заполните цель");
+
+  goals.push({id:Date.now(),name,target,saved:0});
+  $("#goalName").value = "";
+  $("#goalTarget").value = "";
+
+  save();
+  renderGoals();
+  toast("Цель добавлена");
+};
+
+function addToGoal(id){
+  const value = Number(prompt("Сколько добавить к цели?"));
+  if(!value) return;
+
+  goals = goals.map(g => g.id === id ? {...g,saved:g.saved+value} : g);
+  save();
+  renderGoals();
+}
+
+function deleteGoal(id){
+  goals = goals.filter(g=>g.id!==id);
+  save();
+  renderGoals();
+}
+
+function renderGoals(){
+  const box = $("#goals");
+
+  if(!goals.length){
+    box.innerHTML = `<p style="margin-top:14px">Целей пока нет.</p>`;
+    return;
+  }
+
+  box.innerHTML = goals.map(g=>{
+    const percent = Math.min(100, Math.round(g.saved/g.target*100));
+    return `
+      <div class="goal">
+        <h3>${clean(g.name)}</h3>
+        <small>${money(g.saved)} / ${money(g.target)} · ${percent}%</small>
+        <div class="progress"><span style="width:${percent}%"></span></div>
+        <div class="tools">
+          <button class="btn-green" onclick="addToGoal(${g.id})">Пополнить</button>
+          <button class="btn-red" onclick="deleteGoal(${g.id})">Удалить</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+$("#addSub").onclick = () => {
+  const name = $("#subName").value.trim();
+  const amount = Number($("#subAmount").value);
+
+  if(!name || !amount) return toast("Заполните подписку");
+
+  subscriptions.push({id:Date.now(),name,amount});
+  $("#subName").value = "";
+  $("#subAmount").value = "";
+
+  save();
+  renderSubscriptions();
+};
+
+function deleteSub(id){
+  subscriptions = subscriptions.filter(s=>s.id!==id);
+  save();
+  renderSubscriptions();
+}
+
+function renderSubscriptions(){
+  const total = subscriptions.reduce((s,x)=>s+x.amount,0);
+  $("#subsTotal").textContent = money(total) + " / месяц";
+
+  if(!subscriptions.length){
+    $("#subs").innerHTML = `<div class="empty">Подписок пока нет</div>`;
+    return;
+  }
+
+  $("#subs").innerHTML = subscriptions.map(s=>`
+    <div class="subscription">
+      <h3>${clean(s.name)}</h3>
+      <small>${money(s.amount)} / месяц</small>
+      <div class="actions">
+        <button class="btn-red" onclick="deleteSub(${s.id})">Удалить</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+$("#analyzeBtn").onclick = () => {
+  const income = transactions.filter(t=>t.type==="income").reduce((s,t)=>s+t.amount,0);
+  const expense = transactions.filter(t=>t.type==="expense").reduce((s,t)=>s+t.amount,0);
+  const balance = income - expense;
+
+  const byCategory = {};
+  transactions.filter(t=>t.type==="expense").forEach(t=>{
+    byCategory[t.category] = (byCategory[t.category] || 0) + t.amount;
+  });
+
+  const top = Object.entries(byCategory).sort((a,b)=>b[1]-a[1])[0];
+  const rate = income ? Math.round(balance / income * 100) : 0;
+
+  let tips = [];
+
+  if(!transactions.length){
+    tips.push("Пока недостаточно данных для анализа.");
+  } else {
+    if(top) tips.push(`Самая крупная категория расходов — <b>${clean(top[0])}</b>: ${money(top[1])}.`);
+    if(rate >= 30) tips.push("Отличный уровень сбережений. Вы сохраняете больше 30% дохода.");
+    else if(rate >= 10) tips.push("Сбережения есть, но можно улучшить финансовую подушку.");
+    else tips.push("Сбережения низкие. Стоит пересмотреть регулярные расходы и подписки.");
+
+    if(subscriptions.length){
+      const subsTotal = subscriptions.reduce((s,x)=>s+x.amount,0);
+      tips.push(`Подписки стоят ${money(subsTotal)} в месяц. Проверьте, всеми ли сервисами пользуетесь.`);
+    }
+
+    if(expense > income) tips.push("Расходы превышают доходы. Это критическая зона бюджета.");
+  }
+
+  $("#aiResult").innerHTML = `
+    <h3>Финансовый отчёт</h3>
+    <br>
+    <p>${tips.join("</p><p>")}</p>
+  `;
+};
+
+function exportFile(filename, content, type){
+  const blob = new Blob([content], {type});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+$("#exportJson").onclick = () => {
+  exportFile(
+    "expense-tracker-data.json",
+    JSON.stringify({transactions,goals,subscriptions},null,2),
+    "application/json"
+  );
+};
+
+$("#exportCsv").onclick = () => {
+  const rows = [
+    ["type","amount","category","description","date"],
+    ...transactions.map(t=>[t.type,t.amount,t.category,t.description,t.date])
+  ];
+
+  const csv = rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(",")).join("\n");
+  exportFile("transactions.csv", csv, "text/csv");
+};
+
+$("#importCsvBtn").onclick = () => $("#csvFile").click();
+
+$("#csvFile").onchange = e => {
+  const file = e.target.files[0];
+  if(!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    const lines = reader.result.split(/\r?\n/).filter(Boolean).slice(1);
+
+    const imported = lines.map(line=>{
+      const cols = line.match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g)
+        .map(x=>x.replace(/^"|"$/g,"").replaceAll('""','"'));
+
+      return {
+        id:Date.now()+Math.random(),
+        type:cols[0] === "income" ? "income" : "expense",
+        amount:Number(cols[1]),
+        category:cols[2] || "Импорт",
+        description:cols[3] || "",
+        date:cols[4] || new Date().toISOString().slice(0,10)
+      };
+    }).filter(t=>t.amount);
+
+    transactions = [...imported, ...transactions];
+    save();
+    render();
+    toast("CSV импортирован");
+  };
+
+  reader.readAsText(file);
+};
+
+$("#clearAll").onclick = () => {
+  if(confirm("Удалить все данные?")){
+    transactions = [];
+    goals = [];
+    subscriptions = [];
+    save();
+    render();
+    toast("Данные очищены");
+  }
+};
+
+$$(".tab").forEach(btn=>{
+  btn.onclick = () => {
+    $$(".tab").forEach(b=>b.classList.remove("active"));
+    $$(".panel").forEach(p=>p.classList.remove("active"));
+    btn.classList.add("active");
+    $("#" + btn.dataset.tab).classList.add("active");
+    renderCharts();
+  };
+});
+
+$$(".filter").forEach(btn=>{
+  btn.onclick = () => {
+    $$(".filter").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    currentFilter = btn.dataset.filter;
+    renderTransactions();
+  };
+});
+
+$("#search").oninput = renderTransactions;
+$("#sort").onchange = renderTransactions;
+
+$("#themeBtn").onclick = () => {
+  const dark = document.body.dataset.theme !== "dark";
+  document.body.dataset.theme = dark ? "dark" : "";
+  localStorage.setItem("portfolio_theme", dark ? "dark" : "light");
+  renderCharts();
+};
+
+if(localStorage.getItem("portfolio_theme") === "dark"){
+  document.body.dataset.theme = "dark";
+}
+
+const commands = [
+  ["Добавить расход",()=>{$("#type").value="expense";$("#amount").focus();closeCommand();}],
+  ["Добавить доход",()=>{$("#type").value="income";$("#amount").focus();closeCommand();}],
+  ["Открыть аналитику",()=>openTab("analytics")],
+  ["Открыть AI-анализ",()=>openTab("ai")],
+  ["Открыть подписки",()=>openTab("subscriptions")],
+  ["Экспорт JSON",()=>$("#exportJson").click()],
+  ["Сменить тему",()=>$("#themeBtn").click()]
+];
+
+function openCommand(){
+  $("#command").classList.add("active");
+  $("#commandSearch").value = "";
+  renderCommands();
+  setTimeout(()=>$("#commandSearch").focus(),50);
+}
+
+function closeCommand(){
+  $("#command").classList.remove("active");
+}
+
+function renderCommands(){
+  const q = $("#commandSearch").value.toLowerCase();
+  $("#commandList").innerHTML = commands
+    .filter(c=>c[0].toLowerCase().includes(q))
+    .map((c,i)=>`<button onclick="runCommand(${i})">${c[0]}</button>`)
+    .join("");
+}
+
+function runCommand(index){
+  commands[index][1]();
+}
+
+function openTab(id){
+  $$(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===id));
+  $$(".panel").forEach(p=>p.classList.toggle("active",p.id===id));
+  closeCommand();
+  renderCharts();
+}
+
+$("#commandBtn").onclick = openCommand;
+$("#command").onclick = e => { if(e.target.id === "command") closeCommand(); };
+$("#commandSearch").oninput = renderCommands;
+
+document.addEventListener("keydown", e=>{
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="k"){
+    e.preventDefault();
+    openCommand();
+  }
+
+  if(e.key === "Escape") closeCommand();
+
+  if(e.key.toLowerCase()==="/" && document.activeElement.tagName !== "INPUT"){
+    e.preventDefault();
+    $("#search").focus();
+  }
+});
+
+function renderCharts(){
+  renderBarChart();
+  renderLineChart();
+}
+
+function render(){
+  renderSummary();
+  renderTransactions();
+  renderGoals();
+  renderSubscriptions();
+  renderCharts();
+}
+
+render();
+</script>
+</body>
+</html>
